@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="HOME PRINT — Interface de gestion d'impression réseau (Epson SX230 via ESP32-S3)">
+  <title>HOME PRINT — Gestion d'impression</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- ============ SIDEBAR ============ -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/logo.svg" alt="Logo HOME PRINT" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-name">HOME PRINT</span>
+          <span class="brand-tag">Epson SX230 &middot; ESP32-S3</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Navigation principale">
+        <a href="#dashboard" class="nav-link active" data-page="dashboard">
+          <i data-lucide="layout-dashboard"></i><span data-i18n="nav_dashboard">Tableau de bord</span>
+        </a>
+        <a href="#print" class="nav-link" data-page="print">
+          <i data-lucide="printer"></i><span data-i18n="nav_print">Nouvelle impression</span>
+        </a>
+        <a href="#history" class="nav-link" data-page="history">
+          <i data-lucide="history"></i><span data-i18n="nav_history">Historique</span>
+        </a>
+        <a href="#printer" class="nav-link" data-page="printer">
+          <i data-lucide="settings-2"></i><span data-i18n="nav_printer">Imprimante</span>
+        </a>
+        <a href="#settings" class="nav-link" data-page="settings">
+          <i data-lucide="settings"></i><span data-i18n="nav_settings">Paramètres</span>
+        </a>
+        <a href="#about" class="nav-link" data-page="about">
+          <i data-lucide="info"></i><span data-i18n="nav_about">&Agrave; propos</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="demo-pill"><span class="dot"></span><span data-i18n="demo">Mode d&eacute;monstration</span></div>
+        <p class="sidebar-version">v1.0.0 &middot; interface web</p>
+      </div>
+    </aside>
+
+    <!-- ============ MAIN ============ -->
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn" id="btn-menu" aria-label="Ouvrir le menu">
+          <i data-lucide="menu"></i>
+        </button>
+        <h1 class="topbar-title" id="topbar-title">Tableau de bord</h1>
+        <div class="topbar-right">
+          <span class="demo-pill"><span class="dot"></span><span data-i18n="demo">Mode d&eacute;monstration</span></span>
+          <button class="icon-btn" id="btn-theme" aria-label="Basculer le th&egrave;me">
+            <i data-lucide="moon" id="theme-icon"></i>
+          </button>
+        </div>
+      </header>
+
+      <div class="pages">
+
+        <!-- ======== TABLEAU DE BORD ======== -->
+        <section class="page active" id="page-dashboard">
+          <div class="page-head">
+            <div>
+              <h2 class="page-title" data-i18n="dash_title">Tableau de bord</h2>
+              <p class="page-sub" id="welcome-sub">Bienvenue sur HOME PRINT.</p>
+            </div>
+          </div>
+
+          <div class="notice info">
+            <i data-lucide="info"></i>
+            <div>
+              <strong data-i18n="demo_title">Mode d&eacute;monstration actif.</strong>
+              <span data-i18n="demo_text">L'imprimante et l'ESP32-S3 ne sont pas encore connect&eacute;s&nbsp;: les &eacute;tats affich&eacute;s sont simul&eacute;s &agrave; des fins de test de l'interface.</span>
+            </div>
+          </div>
+
+          <div class="cards-grid">
+            <article class="card status-card">
+              <div class="card-icon blue"><i data-lucide="printer"></i></div>
+              <div class="card-body">
+                <p class="card-label" data-i18n="printer">Imprimante</p>
+                <h3 class="card-value">Epson Stylus SX230</h3>
+                <span class="badge gray" id="dash-printer-status">&mdash;</span>
+              </div>
+            </article>
+            <article class="card status-card">
+              <div class="card-icon indigo"><i data-lucide="wifi"></i></div>
+              <div class="card-body">
+                <p class="card-label">Wi-Fi</p>
+                <h3 class="card-value" id="dash-wifi-ssid">&mdash;</h3>
+                <span class="badge green" id="dash-wifi-status">&mdash;</span>
+              </div>
+            </article>
+            <article class="card status-card">
+              <div class="card-icon violet"><i data-lucide="cpu"></i></div>
+              <div class="card-body">
+                <p class="card-label">ESP32-S3</p>
+                <h3 class="card-value" id="dash-esp-name">Serveur d'impression</h3>
+                <span class="badge gray" id="dash-esp-status">&mdash;</span>
+              </div>
+            </article>
+            <article class="card status-card">
+              <div class="card-icon green"><i data-lucide="file-check-2"></i></div>
+              <div class="card-body">
+                <p class="card-label" data-i18n="docs_printed">Documents imprim&eacute;s</p>
+                <h3 class="card-value big" id="dash-printed-count">0</h3>
+                <span class="badge green" data-i18n="demo_short">d&eacute;mo</span>
+              </div>
+            </article>
+            <article class="card status-card">
+              <div class="card-icon amber"><i data-lucide="hourglass"></i></div>
+              <div class="card-body">
+                <p class="card-label" data-i18n="jobs_pending">Travaux en attente</p>
+                <h3 class="card-value big" id="dash-pending-count">0</h3>
+                <span class="badge green" data-i18n="demo_short">d&eacute;mo</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="two-col">
+            <section class="card">
+              <div class="card-head">
+                <h3 data-i18n="recent_prints">Derni&egrave;res impressions</h3>
+                <button class="btn ghost sm" data-goto="history"><span data-i18n="see_all">Voir tout</span><i data-lucide="arrow-right"></i></button>
+              </div>
+              <ul class="recent-list" id="recent-list"></ul>
+              <p class="empty-note hidden" id="recent-empty">Aucune impression pour le moment.</p>
+            </section>
+
+            <section class="card">
+              <h3 data-i18n="quick_actions">Actions rapides</h3>
+              <div class="quick-actions">
+                <button class="btn primary block" data-goto="print"><i data-lucide="plus"></i><span data-i18n="new_print">Nouvelle impression</span></button>
+                <button class="btn ghost block" id="btn-refresh-dash"><i data-lucide="refresh-cw"></i><span data-i18n="refresh_state">Actualiser l'&eacute;tat</span></button>
+              </div>
+              <div class="mini-info">
+                <div class="mini-info-row"><span data-i18n="connection">Connexion</span><strong id="dash-conn-type">USB &rarr; ESP32-S3</strong></div>
+                <div class="mini-info-row"><span>IP</span><strong id="dash-ip">192.168.1.64</strong></div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ======== NOUVELLE IMPRESSION ======== -->
+        <section class="page" id="page-print">
+          <div class="page-head">
+            <div>
+              <h2 class="page-title" data-i18n="print_title">Nouvelle impression</h2>
+              <p class="page-sub" data-i18n="print_sub">S&eacute;lectionnez un document et configurez les options.</p>
+            </div>
+          </div>
+
+          <div class="print-grid">
+            <div>
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Zone de d&eacute;p&ocirc;t de fichier">
+                <div class="dz-icon"><i data-lucide="upload-cloud"></i></div>
+                <p class="dz-main"><strong data-i18n="drop_here">Glissez-d&eacute;posez</strong> <span data-i18n="drop_or">un fichier ici, ou</span></p>
+                <button class="btn ghost" type="button" id="btn-browse"><i data-lucide="folder-open"></i><span data-i18n="browse">Parcourir les fichiers</span></button>
+                <p class="hint">PDF, JPG, JPEG, PNG &mdash; 25&nbsp;Mo max</p>
+                <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png" hidden>
+              </div>
+
+              <div class="file-card hidden" id="file-card">
+                <div class="file-thumb" id="file-thumb"><i data-lucide="file-text"></i></div>
+                <div class="file-meta">
+                  <p class="file-name" id="file-name">&mdash;</p>
+                  <p class="file-size" id="file-size">&mdash;</p>
+                </div>
+                <button class="icon-btn danger" id="btn-remove-file" aria-label="Supprimer le fichier"><i data-lucide="x"></i></button>
+              </div>
+
+              <div class="preview hidden" id="preview-wrap">
+                <div class="card-head">
+                  <h3 data-i18n="preview">Aper&ccedil;u</h3>
+                  <span class="badge gray" data-i18n="demo_short">d&eacute;mo</span>
+                </div>
+                <div class="preview-content" id="preview-content"></div>
+              </div>
+            </div>
+
+            <aside class="card settings-panel">
+              <h3 data-i18n="print_settings">Param&egrave;tres d'impression</h3>
+
+              <div class="field">
+                <label for="opt-copies" data-i18n="copies">Nombre de copies</label>
+                <input type="number" id="opt-copies" min="1" max="99" value="1">
+              </div>
+
+              <div class="field">
+                <label for="opt-format" data-i18n="paper_format">Format du papier</label>
+                <select id="opt-format">
+                  <option value="A4">A4</option>
+                  <option value="A5">A5</option>
+                  <option value="Letter">Letter</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label data-i18n="orientation">Orientation</label>
+                <div class="segmented" id="seg-orientation">
+                  <button type="button" data-value="portrait" class="seg-btn active"><i data-lucide="file-text"></i><span data-i18n="portrait">Portrait</span></button>
+                  <button type="button" data-value="landscape" class="seg-btn"><i data-lucide="file-image"></i><span data-i18n="landscape">Paysage</span></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="opt-color" data-i18n="color_mode">Couleur</label>
+                <select id="opt-color">
+                  <option value="color" data-i18n="color">Couleur</option>
+                  <option value="bw" data-i18n="bw">Noir et blanc</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="opt-quality" data-i18n="quality">Qualit&eacute;</label>
+                <select id="opt-quality">
+                  <option value="draft" data-i18n="q_draft">Brouillon</option>
+                  <option value="normal" selected data-i18n="q_normal">Normale</option>
+                  <option value="high" data-i18n="q_high">Haute</option>
+                </select>
+              </div>
+
+              <button class="btn primary block lg" id="btn-print">
+                <i data-lucide="printer"></i><span data-i18n="launch">Lancer l'impression</span>
+              </button>
+              <p class="hint center"><i data-lucide="info" class="hint-icon"></i><span data-i18n="sim_notice">Simulation &mdash; aucune impression r&eacute;elle ne sera envoy&eacute;e.</span></p>
+
+              <div class="progress-wrap hidden" id="progress-wrap">
+                <div class="progress-head">
+                  <span id="progress-status">Envoi au serveur&hellip;</span>
+                  <span id="progress-pct">0&nbsp;%</span>
+                </div>
+                <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>
+                <button class="btn ghost sm block" id="btn-cancel-print"><span data-i18n="cancel">Annuler</span></button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ======== HISTORIQUE ======== -->
+        <section class="page" id="page-history">
+          <div class="page-head">
+            <div>
+              <h2 class="page-title" data-i18n="history_title">Historique</h2>
+              <p class="page-sub" data-i18n="history_sub">Documents imprim&eacute;s et travaux en file d'attente.</p>
+            </div>
+            <div class="chips" id="history-filters">
+              <button class="chip active" data-filter="all" data-i18n="f_all">Tous</button>
+              <button class="chip" data-filter="done"><span class="dot green"></span><span data-i18n="f_done">Termin&eacute;</span></button>
+              <button class="chip" data-filter="pending"><span class="dot amber"></span><span data-i18n="f_pending">En attente</span></button>
+              <button class="chip" data-filter="failed"><span class="dot red"></span><span data-i18n="f_failed">&Eacute;chec</span></button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-scroll">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th data-i18n="th_doc">Document</th>
+                    <th data-i18n="th_date">Date</th>
+                    <th data-i18n="th_format">Format</th>
+                    <th data-i18n="th_copies">Copies</th>
+                    <th data-i18n="th_status">&Eacute;tat</th>
+                    <th class="th-actions" data-i18n="th_actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+              </table>
+            </div>
+            <p class="empty-note hidden" id="history-empty">Aucun document dans l'historique.</p>
+          </div>
+        </section>
+
+        <!-- ======== IMPRIMANTE ======== -->
+        <section class="page" id="page-printer">
+          <div class="page-head">
+            <div>
+              <h2 class="page-title" data-i18n="printer_title">Imprimante</h2>
+              <p class="page-sub" data-i18n="printer_sub">&Eacute;tat du p&eacute;riph&eacute;rique et informations techniques.</p>
+            </div>
+            <button class="btn ghost" id="btn-refresh-printer"><i data-lucide="refresh-cw"></i><span data-i18n="refresh_state">Actualiser l'&eacute;tat</span></button>
+          </div>
+
+          <div class="notice info">
+            <i data-lucide="info"></i>
+            <div><strong data-i18n="demo_title">Mode d&eacute;monstration actif.</strong>
+            <span data-i18n="printer_demo_text">Les informations ci-dessous sont fictives et servent &agrave; tester l'interface.</span></div>
+          </div>
+
+          <div class="printer-grid">
+            <section class="card">
+              <div class="printer-head">
+                <div class="card-icon blue big"><i data-lucide="printer"></i></div>
+                <div>
+                  <h3>Epson Stylus SX230</h3>
+                  <span class="badge gray" id="printer-status-badge">&mdash;</span>
+                </div>
+              </div>
+              <ul class="info-list">
+                <li><span data-i18n="connection">Connexion</span><strong>USB 2.0</strong></li>
+                <li><span>Serveur</span><strong>ESP32-S3 N16R8</strong></li>
+                <li><span>Adresse IP</span><strong id="printer-ip">192.168.1.64 <em class="muted">(d&eacute;mo)</em></strong></li>
+                <li><span>Firmware</span><strong class="muted">Non install&eacute; &mdash; &agrave; venir</strong></li>
+              </ul>
+            </section>
+
+            <section class="card">
+              <h3 data-i18n="tech_info">Informations techniques</h3>
+              <ul class="info-list" id="printer-tech-list">
+                <li><span>R&eacute;solution</span><strong>5760 &times; 1440 dpi</strong></li>
+                <li><span>Vitesse (noir)</span><strong>jusqu'&agrave; 30 ppm</strong></li>
+                <li><span>Bac papier</span><strong id="tech-tray">100 feuilles</strong></li>
+                <li><span>Niveau encre</span><strong id="tech-ink">Simul&eacute; &mdash; 78&nbsp;%</strong></li>
+              </ul>
+              <h3 class="mt" data-i18n="error_log">Messages d'erreur</h3>
+              <ul class="log-list" id="printer-log">
+                <li class="log-ok"><i data-lucide="check-circle-2"></i>Aucune erreur r&eacute;cente (d&eacute;monstration).</li>
+              </ul>
+            </section>
+          </div>
+        </section>
+
+        <!-- ======== PARAMÈTRES ======== -->
+        <section class="page" id="page-settings">
+          <div class="page-head">
+            <div>
+              <h2 class="page-title" data-i18n="settings_title">Param&egrave;tres</h2>
+              <p class="page-sub" data-i18n="settings_sub">Personnalisez l'interface et les valeurs par d&eacute;faut.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <section class="card">
+              <h3 data-i18n="appearance">Apparence</h3>
+              <div class="field">
+                <label data-i18n="theme">Th&egrave;me</label>
+                <div class="segmented" id="seg-theme">
+                  <button type="button" data-value="light" class="seg-btn active"><i data-lucide="sun"></i><span data-i18n="light">Clair</span></button>
+                  <button type="button" data-value="dark" class="seg-btn"><i data-lucide="moon"></i><span data-i18n="dark">Sombre</span></button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="sel-lang" data-i18n="language">Langue</label>
+                <select id="sel-lang">
+                  <option value="fr">Fran&ccedil;ais</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+            </section>
+
+            <section class="card">
+              <h3 data-i18n="default_settings">Impression par d&eacute;faut</h3>
+              <div class="field"><label for="def-copies" data-i18n="copies">Nombre de copies</label>
+                <input type="number" id="def-copies" min="1" max="99" value="1"></div>
+              <div class="field"><label for="def-format" data-i18n="paper_format">Format du papier</label>
+                <select id="def-format"><option>A4</option><option>A5</option><option>Letter</option></select></div>
+              <div class="field"><label for="def-color" data-i18n="color_mode">Couleur</label>
+                <select id="def-color"><option value="color" data-i18n="color">Couleur</option><option value="bw" data-i18n="bw">Noir et blanc</option></select></div>
+              <div class="field"><label for="def-quality" data-i18n="quality">Qualit&eacute;</label>
+                <select id="def-quality"><option value="draft" data-i18n="q_draft">Brouillon</option><option value="normal" selected data-i18n="q_normal">Normale</option><option value="high" data-i18n="q_high">Haute</option></select></div>
+              <button class="btn primary" id="btn-save-defaults"><i data-lucide="save"></i><span data-i18n="save_defaults">Enregistrer par d&eacute;faut</span></button>
+            </section>
+
+            <section class="card">
+              <h3 data-i18n="network_info">R&eacute;seau</h3>
+              <ul class="info-list">
+                <li><span>SSID</span><strong id="set-ssid">HomeWiFi_5G</strong></li>
+                <li><span>IP (d&eacute;mo)</span><strong>192.168.1.64</strong></li>
+                <li><span>MAC (d&eacute;mo)</span><strong>24:6F:28:A1:B2:C3</strong></li>
+                <li><span>Signal</span><strong>82&nbsp;%</strong></li>
+              </ul>
+            </section>
+
+            <section class="card">
+              <h3 data-i18n="system_info">Syst&egrave;me</h3>
+              <ul class="info-list">
+                <li><span>Version</span><strong>1.0.0 (d&eacute;mo)</strong></li>
+                <li><span>Navigateur</span><strong id="sys-browser">&mdash;</strong></li>
+                <li><span>R&eacute;solution</span><strong id="sys-res">&mdash;</strong></li>
+                <li><span>Heure locale</span><strong id="sys-time">&mdash;</strong></li>
+              </ul>
+            </section>
+          </div>
+        </section>
+
+        <!-- ======== À PROPOS ======== -->
+        <section class="page" id="page-about">
+          <div class="page-head">
+            <div>
+              <h2 class="page-title" data-i18n="about_title">&Agrave; propos</h2>
+              <p class="page-sub">HOME PRINT &mdash; v1.0.0</p>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <section class="card">
+              <h3>Le projet</h3>
+              <p class="about-text">HOME PRINT transforme une imprimante USB classique &mdash; une <strong>Epson Stylus SX230</strong> &mdash; en imprimante r&eacute;seau accessible depuis tous les appareils de la maison gr&acirc;ce &agrave; un serveur <strong>ESP32-S3 N16R8</strong> connect&eacute; en USB.</p>
+              <p class="about-text">Cette interface web est la premi&egrave;re brique du projet&nbsp;: elle est enti&egrave;rement fonctionnelle c&ocirc;t&eacute; navigateur et fonctionne actuellement en <strong>mode d&eacute;monstration</strong>. Aucun mat&eacute;riel n'est encore connect&eacute;.</p>
+              <ul class="tech-badges">
+                <li>HTML5</li><li>CSS3</li><li>JavaScript</li><li>Lucide Icons</li><li>ESP32-S3 (firmware &agrave; venir)</li>
+              </ul>
+            </section>
+
+            <section class="card">
+              <h3>Contrat API pr&eacute;visionnel (ESP32-S3)</h3>
+              <p class="about-text muted">Ces routes sont des <strong>contrats pr&eacute;visionnels</strong>&nbsp;: elles d&eacute;criront l'API HTTP locale du firmware. Elles ne sont pas encore disponibles sur le mat&eacute;riel.</p>
+              <ul class="api-list">
+                <li><code>GET</code><span>/api/status</span><em>&Eacute;tat g&eacute;n&eacute;ral du syst&egrave;me</em></li>
+                <li><code>GET</code><span>/api/printer</span><em>&Eacute;tat et infos imprimante</em></li>
+                <li><code>POST</code><span>/api/print</span><em>Envoyer un travail d'impression</em></li>
+                <li><code>GET</code><span>/api/jobs</span><em>Liste des travaux</em></li>
+                <li><code>DELETE</code><span>/api/jobs/{id}</span><em>Supprimer un travail</em></li>
+              </ul>
+            </section>
+          </div>
+        </section>
+
+      </div><!-- /pages -->
+    </div><!-- /main -->
+  </div><!-- /app -->
+
+  <!-- ============ MODALES ============ -->
+  <div class="modal-backdrop hidden" id="modal-confirm">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 id="confirm-title">Confirmer</h3>
+      <p id="confirm-message" class="modal-text"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="confirm-cancel"><span data-i18n="cancel">Annuler</span></button>
+        <button class="btn danger" id="confirm-ok"><span data-i18n="confirm">Confirmer</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-job">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="card-head">
+        <h3 data-i18n="job_details">D&eacute;tails du travail</h3>
+        <button class="icon-btn" id="job-close" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </div>
+      <div id="job-details"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="job-close-2"><span data-i18n="close">Fermer</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/printer.js"></script>
+  <script src="js/print.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
